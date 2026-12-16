@@ -47,6 +47,13 @@ function fakeScene(vertexCount){
   assert.throws(()=>checkQualityBudget({vertices:QUALITY_TIER_BUDGETS.LOW.maxVertexCount+1, meshes:1}, 'LOW'));
   assert.throws(()=>checkQualityBudget({vertices:1, meshes:QUALITY_TIER_BUDGETS.LOW.maxMeshCount+1}, 'LOW'));
   assert.throws(()=>checkQualityBudget(stats, 'MID'));
+  // V59 shipped GLBs: Taipei 101 is the largest (4,896 vertices), while the
+  // yellow taxi is the most fragmented (40 primitives). STANDARD must accept
+  // the complete authored pack instead of silently retaining white-box models.
+  const v59LargestAsset = {vertices:4896,meshes:40};
+  checkQualityBudget(v59LargestAsset, 'STANDARD');
+  checkQualityBudget(v59LargestAsset, 'ULTRA');
+  assert.throws(()=>checkQualityBudget(v59LargestAsset, 'LOW'));
 
   // GLB load success swaps the white model.
   const white = fakeScene(10);
