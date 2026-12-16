@@ -24,7 +24,7 @@ function approvedGeometry(root,r){
   const dir=path.dirname(path.join(root,r)),buf=fs.readFileSync(path.join(root,r));
   const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
   if(hash(buf)!==GEOMETRY_HASHES[match[1]])return false;
-  if(hash(fs.readFileSync(path.join(dir,'QUATERNIUS_LICENSE.txt')))!=='40e0a81bfbb91f1305fd1c052ce590956a9dbac07572612d8552ef75bd970435')return false;
+  if(hash(fs.readFileSync(path.join(dir,'QUATERNIUS_LICENSE.txt')))!=='1c448d76519823f36319c3b011d480c42aa92cb0b62c638bb8bf05b0198e95f4')return false;
   const gltf=JSON.parse(fs.readFileSync(path.join(dir,match[1]+'.gltf'),'utf8'));
   return gltf.asset?.version==='2.0'&&gltf.meshes?.length>0&&gltf.buffers?.some(b=>b.uri===match[1]+'.bin'&&b.byteLength===buf.length);
  }catch{return false;}
