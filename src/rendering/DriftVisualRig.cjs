@@ -15,7 +15,7 @@ function updateDriftVisualRig(rig,drive,dtSeconds){
  const motion=clamp(drive.lateralVelocity,-1.6,1.6)*.065;
  const target=active?clamp(-side*.30*slip*(recover?.65:1)+motion,-.4,.4):0;
  rig.offsetX+=(target-rig.offsetX)*(1-Math.exp(-dt*(recover?13:11)));
- rig.cameraX+=(rig.offsetX*.4-rig.cameraX)*(1-Math.exp(-dt*4));
+ rig.cameraX+=(rig.offsetX*.5-rig.cameraX)*(1-Math.exp(-dt*4));
  return rig;
 }
 module.exports={createDriftVisualRig,updateDriftVisualRig,resetDriftVisualRig};

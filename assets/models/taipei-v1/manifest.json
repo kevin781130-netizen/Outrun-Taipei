@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "asset_pack": "Outrun-Taipei-assets-merged-v1+v2",
+  "generator": "Blender 5.2.5 LTS CLI (--background --python)",
+  "coordinate_system": {
+    "units": "metres; 1 Blender unit = 1 metre",
+    "build": "Blender +Z up; vehicle front -Y; ground Z=0",
+    "glb": "glTF +Y up; forward -Z; ground Y=0",
+    "export_yup": true,
+    "applied_rotation": [0, 0, 0],
+    "applied_scale": [1, 1, 1]
+  },
+  "assets": {
+    "BLD_Xinyi_Tower_A": {
+      "root_node": "ROOT_BLD_Xinyi_Tower_A",
+      "node_names": ["ROOT_BLD_Xinyi_Tower_A","Base_Podium","CurtainWall_Core","Entrance_Glazing_And_Canopy","Facade_Floor_And_Vertical_Mullions","Facade_Window_Panels","Roof_Cap_48m","Roof_Mechanical_Room"],
+      "dimensions_m": {"width": 18.0, "depth": 18.0, "height": 48.0},
+      "triangle_count": 1704,
+      "triangle_limit_exclusive": 3000,
+      "glb": {"path": "assets/models/taipei-v1/BLD_Xinyi_Tower_A.glb", "bytes": 99028, "sha256": "89f3bf12c03d91a3dc66d12a910c356f77770c5cc5bde71977f4e09da2c61e06", "magic": "glTF", "version": 2, "declared_bytes": 99028}
+    },
+    "SLT_Urban_LED": {
+      "root_node": "ROOT_SLT_Urban_LED",
+      "node_names": ["ROOT_SLT_Urban_LED","LED_Luminaires_And_Emissive_Panels","Pole_Base_And_Dual_Arms"],
+      "dimensions_m": {"width": 5.1, "depth": 0.65, "height": 9.0, "arm_direction": "+X/-X"},
+      "triangle_count": 224,
+      "triangle_limit_exclusive": 800,
+      "glb": {"path": "assets/models/taipei-v1/SLT_Urban_LED.glb", "bytes": 15728, "sha256": "fb4dd297bd999d299940618a48095a6842701d72ee8212746d145d508389e9c5", "magic": "glTF", "version": 2, "declared_bytes": 15728}
+    },
+    "GRD_Expressway_Steel": {
+      "root_node": "ROOT_GRD_Expressway_Steel",
+      "node_names": ["ROOT_GRD_Expressway_Steel","Dual_Wave_W_Beam_6m","Posts_And_Grounded_Base_Plates","Reflective_Road_Markers"],
+      "dimensions_m": {"length": 6.0, "height": 1.0, "depth": 0.3},
+      "triangle_count": 468,
+      "triangle_limit_exclusive": 600,
+      "glb": {"path": "assets/models/taipei-v1/GRD_Expressway_Steel.glb", "bytes": 28280, "sha256": "915e0a7458d1286297b17dc2a0e3b60b38d7e3e4a71ff61eb078be570f00dbd3", "magic": "glTF", "version": 2, "declared_bytes": 28280}
+    },
+    "VEH_Player_Red": {
+      "root_node": "ROOT_VEH_Player_Red",
+      "node_names": ["ROOT_VEH_Player_Red","Body_Red_Metallic","Cabin_Dark_Windows_And_Red_Roof","Front_LED_Headlights","Front_Splitter_And_Rear_Bumper","Hood_Intake_Scoop","Rear_Red_LED_Taillights","Rear_Spoiler_Wing","Wheel_Front_L","Wheel_Front_R","Wheel_Rear_L","Wheel_Rear_R","Widebody_Fenders_And_Side_Skirts"],
+      "dimensions_m": {"length": 4.4, "width": 1.95, "height": 1.25, "forward_gltf": "-Z", "origin": "rear axle ground contact centre"},
+      "triangle_count": 1456,
+      "triangle_limit_exclusive": 6000,
+      "glb": {"path": "assets/models/taipei-v1/VEH_Player_Red.glb", "bytes": 46196, "sha256": "175f7dd1354632e16106e95ff6a0d1218ec5403140919c9f10b4695bcdf65928", "magic": "glTF", "version": 2, "declared_bytes": 46196}
+    },
+    "LMK_5D_Taipei101": {
+      "root_node": "ROOT_LMK_5D_Taipei101",
+      "node_names": ["ROOT_LMK_5D_Taipei101"],
+      "dimensions_m": {"width": 45.0, "depth": 45.0, "height": 509.0},
+      "triangle_count": 6400,
+      "triangle_limit_exclusive": 12000,
+      "glb": {"path": "assets/models/taipei-v1/LMK_5D_Taipei101.glb", "bytes": 180024, "sha256": "c28796a45ff7287cdb7024c6ee6b485e7af9a3e1fe803b611cdbab0ac9991088", "magic": "glTF", "version": 2, "declared_bytes": 180024}
+    },
+    "SGN_Neon_Taipei_A": {
+      "root_node": "ROOT_SGN_Neon_Taipei_A",
+      "node_names": ["ROOT_SGN_Neon_Taipei_A"],
+      "dimensions_m": {"width": 8.0, "depth": 1.0, "height": 12.0},
+      "triangle_count": 320,
+      "triangle_limit_exclusive": 900,
+      "glb": {"path": "assets/models/taipei-v1/SGN_Neon_Taipei_A.glb", "bytes": 33244, "sha256": "7ba13d4dfe4b98c53ca608d96d87cbbf8a78976a57697f1f2a8e5cdb6a0093a2", "magic": "glTF", "version": 2, "declared_bytes": 33244}
+    },
+    "VEH_NPC_Taxi_Yellow": {
+      "root_node": "ROOT_VEH_NPC_Taxi_Yellow",
+      "node_names": ["ROOT_VEH_NPC_Taxi_Yellow"],
+      "dimensions_m": {"length": 4.6, "width": 1.8, "height": 1.7, "forward_gltf": "-Z", "origin": "rear axle ground contact centre"},
+      "triangle_count": 1200,
+      "triangle_limit_exclusive": 5000,
+      "glb": {"path": "assets/models/taipei-v1/VEH_NPC_Taxi_Yellow.glb", "bytes": 114980, "sha256": "5a1e8e7b499992e2a93fae04685651e27e8e183f5ae8091fb30c61f21cf9ef4a", "magic": "glTF", "version": 2, "declared_bytes": 114980}
+    }
+  },
+  "validation": {
+    "all_glb_files_exist": true,
+    "all_glb_headers_valid": true,
+    "all_grounded": true,
+    "all_transforms_applied": true,
+    "all_triangle_limits_pass": true,
+    "asset_count": 7
+  }
+}

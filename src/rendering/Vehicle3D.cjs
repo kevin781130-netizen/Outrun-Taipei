@@ -153,6 +153,54 @@ function createVehicle3D(THREE, options = {}) {
     glazing.needsUpdate = true;
   }
 
+  // V59 optional GLB swap. The primitive hull stays the fail-safe default and is
+  // only hidden once a validated high-quality model has been mounted. The
+  // contact shadow stays visible either way because the GLB ships without one.
+  let assetModel = null;
+  const whiteChildren = () => root.children.filter((child) => child.name !== 'contact-shadow');
+  function setWhiteVisible(visible) {
+    for (const child of whiteChildren()) child.visible = visible;
+  }
+  function mountAssetModel(model) {
+    if (disposed || !model || typeof model !== 'object') return false;
+    if (model === assetModel) return true;
+    if (model.parent && typeof model.parent.remove === 'function') model.parent.remove(model);
+    root.add(model);
+    assetModel = model;
+    setWhiteVisible(false);
+    return true;
+  }
+  function detachAssetModel() {
+    if (!assetModel) return null;
+    const model = assetModel;
+    if (model.parent && typeof model.parent.remove === 'function') model.parent.remove(model);
+    assetModel = null;
+    setWhiteVisible(true);
+    return model;
+  }
+  if (options.assetModel) mountAssetModel(options.assetModel);
+  function releaseAssetModel() {
+    if (!assetModel) return null;
+    const model = assetModel;
+    if (model.parent && typeof model.parent.remove === 'function') model.parent.remove(model);
+    assetModel = null;
+    setWhiteVisible(true);
+    if (typeof model.traverse === 'function') {
+      model.traverse((node) => {
+        if (!node) return;
+        if (node.geometry && typeof node.geometry.dispose === 'function') node.geometry.dispose();
+        const material = node.material;
+        if (!material) return;
+        for (const item of Array.isArray(material) ? material : [material]) {
+          if (!item) continue;
+          if (item.map && typeof item.map.dispose === 'function') item.map.dispose();
+          if (typeof item.dispose === 'function') item.dispose();
+        }
+      });
+    }
+    return model;
+  }
+
   function applyPose(pose) {
     if (disposed) return;
     if (!pose) throw new TypeError('vehicle pose required');
@@ -173,6 +221,7 @@ function createVehicle3D(THREE, options = {}) {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    releaseAssetModel();
     if (root.parent) root.parent.remove(root);
     for (const meshGeometry of geometries) meshGeometry.dispose();
     for (const meshMaterial of materials) meshMaterial.dispose();
@@ -186,6 +235,9 @@ function createVehicle3D(THREE, options = {}) {
     applyPose,
     setQuality,
     dispose,
+    mountAssetModel,
+    detachAssetModel,
+    get assetSwapped() { return !!assetModel; },
     // Exposed for unit tests and future integration, not physics/collision.
     parts: {yaw, roll, pitch, steeringPivots, wheelSpinners, exhaustFlames, tail, paint, glazing}
   };

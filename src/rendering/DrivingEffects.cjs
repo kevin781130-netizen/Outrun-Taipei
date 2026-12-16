@@ -8,7 +8,7 @@ function updateEffectState(state,frame,dt){
  const step=Math.min(dt,.1),blend=1-Math.exp(-step*9);
  const speed=Math.max(0,Number(frame.speedKmh)||0),drive=frame.driving||{};
  const boost=frame.boosting===true?1:0;
- const smoke=drive.isDrifting&&speed>55?clamp((Math.abs(drive.slipAngleDeg||0)-3)/15,0,1):0;
+ const smoke=(drive.isDrifting||drive.driftState==='recover')&&speed>40?clamp((Math.abs(drive.slipAngleDeg||0)-3)/15,0,1):0;
  state.time+=step;
  state.speed+=(clamp((speed-170)/155,0,1)-state.speed)*blend;
  state.smoke+=(smoke-state.smoke)*blend;

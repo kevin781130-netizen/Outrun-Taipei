@@ -237,6 +237,54 @@ function createVehicle3D(THREE, options = {}) {
     glazing.needsUpdate = true;
   }
 
+  // V59 optional GLB swap. The primitive hull stays the fail-safe default and is
+  // only hidden once a validated high-quality model has been mounted. The
+  // contact shadow stays visible either way because the GLB ships without one.
+  let assetModel = null;
+  const whiteChildren = () => root.children.filter((child) => child.name !== 'contact-shadow');
+  function setWhiteVisible(visible) {
+    for (const child of whiteChildren()) child.visible = visible;
+  }
+  function mountAssetModel(model) {
+    if (disposed || !model || typeof model !== 'object') return false;
+    if (model === assetModel) return true;
+    if (model.parent && typeof model.parent.remove === 'function') model.parent.remove(model);
+    root.add(model);
+    assetModel = model;
+    setWhiteVisible(false);
+    return true;
+  }
+  function detachAssetModel() {
+    if (!assetModel) return null;
+    const model = assetModel;
+    if (model.parent && typeof model.parent.remove === 'function') model.parent.remove(model);
+    assetModel = null;
+    setWhiteVisible(true);
+    return model;
+  }
+  if (options.assetModel) mountAssetModel(options.assetModel);
+  function releaseAssetModel() {
+    if (!assetModel) return null;
+    const model = assetModel;
+    if (model.parent && typeof model.parent.remove === 'function') model.parent.remove(model);
+    assetModel = null;
+    setWhiteVisible(true);
+    if (typeof model.traverse === 'function') {
+      model.traverse((node) => {
+        if (!node) return;
+        if (node.geometry && typeof node.geometry.dispose === 'function') node.geometry.dispose();
+        const material = node.material;
+        if (!material) return;
+        for (const item of Array.isArray(material) ? material : [material]) {
+          if (!item) continue;
+          if (item.map && typeof item.map.dispose === 'function') item.map.dispose();
+          if (typeof item.dispose === 'function') item.dispose();
+        }
+      });
+    }
+    return model;
+  }
+
   function applyPose(pose) {
     if (disposed) return;
     if (!pose) throw new TypeError('vehicle pose required');
@@ -257,6 +305,7 @@ function createVehicle3D(THREE, options = {}) {
   function dispose() {
     if (disposed) return;
     disposed = true;
+    releaseAssetModel();
     if (root.parent) root.parent.remove(root);
     for (const meshGeometry of geometries) meshGeometry.dispose();
     for (const meshMaterial of materials) meshMaterial.dispose();
@@ -270,6 +319,9 @@ function createVehicle3D(THREE, options = {}) {
     applyPose,
     setQuality,
     dispose,
+    mountAssetModel,
+    detachAssetModel,
+    get assetSwapped() { return !!assetModel; },
     // Exposed for unit tests and future integration, not physics/collision.
     parts: {yaw, roll, pitch, steeringPivots, wheelSpinners, exhaustFlames, tail, paint, glazing}
   };
@@ -498,7 +550,7 @@ function updateDriftVisualRig(rig,drive,dtSeconds){
  const motion=clamp(drive.lateralVelocity,-1.6,1.6)*.065;
  const target=active?clamp(-side*.30*slip*(recover?.65:1)+motion,-.4,.4):0;
  rig.offsetX+=(target-rig.offsetX)*(1-Math.exp(-dt*(recover?13:11)));
- rig.cameraX+=(rig.offsetX*.4-rig.cameraX)*(1-Math.exp(-dt*4));
+ rig.cameraX+=(rig.offsetX*.5-rig.cameraX)*(1-Math.exp(-dt*4));
  return rig;
 }
 module.exports={createDriftVisualRig,updateDriftVisualRig,resetDriftVisualRig};
@@ -515,7 +567,7 @@ function updateEffectState(state,frame,dt){
  const step=Math.min(dt,.1),blend=1-Math.exp(-step*9);
  const speed=Math.max(0,Number(frame.speedKmh)||0),drive=frame.driving||{};
  const boost=frame.boosting===true?1:0;
- const smoke=drive.isDrifting&&speed>55?clamp((Math.abs(drive.slipAngleDeg||0)-3)/15,0,1):0;
+ const smoke=(drive.isDrifting||drive.driftState==='recover')&&speed>40?clamp((Math.abs(drive.slipAngleDeg||0)-3)/15,0,1):0;
  state.time+=step;
  state.speed+=(clamp((speed-170)/155,0,1)-state.speed)*blend;
  state.smoke+=(smoke-state.smoke)*blend;
@@ -910,6 +962,7 @@ const {createTaipeiLandmarks}=require('./TaipeiLandmarks.cjs');
 const {createRaceEnvironment}=require('./RaceEnvironment.cjs');
 const {createRaceWayfinding}=require('./RaceWayfinding.cjs');
 const {inLandmarkVista}=require('./ScenicVisibility.cjs');
+const {createTaipeiAssetSwap,loadTaipeiAssetManifest,createGlbLoaderFromThree,buildTaipeiAssetManifest}=require('./GlbAssetPipeline.cjs');
 
 // Full WebGL road/world renderer. This is intentionally NOT a Canvas overlay.
 // World coordinates: +X right, +Y up, -Z forward. Camera is behind the car (+Z).
@@ -1006,7 +1059,7 @@ function createSignTexture(THREE,text,color,doc){
  chars.forEach((ch,i)=>g.fillText(ch,64,36+step*(i+.5),104));
  const texture=new THREE.CanvasTexture(c);texture.encoding=THREE.sRGBEncoding;return texture;
 }
-function createFull3DScene(THREE,canvas) {
+function createFull3DScene(THREE,canvas,options={}) {
  if(!THREE?.WebGLRenderer || !canvas)throw new TypeError('WebGL canvas and Three.js required');
  const geometries=[],materials=[],textures=[];
  let active=true, lost=false,ready=false;
@@ -1108,7 +1161,68 @@ function createFull3DScene(THREE,canvas) {
  ground.rotation.x=-Math.PI/2;ground.position.y=-.22;scene.add(ground);
  let car=createVehicle3D(THREE,{color:0x1a2330});
  scene.add(car.root);
- const pose=createVehiclePose();
+ const assetPack=options.assetPack||{};
+  const assetAnchors=[
+   {id:'BLD_Xinyi_Tower_A',placements:[{index:46,side:1,width:18,margin:9},{index:38,side:1,width:18,margin:9}]},
+   {id:'SLT_Urban_LED',placements:[{index:20,side:-1,width:5.1,margin:1.6},{index:30,side:1,width:5.1,margin:1.6},{index:44,side:-1,width:5.1,margin:1.6}]},
+   {id:'GRD_Expressway_Steel',placements:[{index:34,side:1,width:.3,margin:.85},{index:26,side:1,width:.3,margin:.85},{index:12,side:-1,width:.3,margin:.85}]}
+  ].map((entry)=>{
+   const groups=entry.placements.map((placement,i)=>{
+    const group=new THREE.Group();
+    group.name='V59_AssetSwap_'+entry.id+(i?'_'+i:'');
+    group.visible=false;scene.add(group);
+    return group;
+   });
+   return {id:entry.id,placements:entry.placements,groups};
+  });
+  function placeAssetAnchors(pts,corridors){
+   for(const anchor of assetAnchors){
+    for(let i=0;i<anchor.groups.length;i++){
+     const p=anchor.placements[i];
+     const at=sampleRoadPoint(pts,p.index,streetOffset(corridors,p.side,p.width,p.margin));
+     anchor.groups[i].position.set(at.x,at.y,at.z);
+     anchor.groups[i].rotation.y=-at.heading;
+    }
+   }
+  }
+  let assetSwap=null;
+  function updateAssetSwap(){
+   if(assetSwap)assetSwap.update();
+   return assetSwap?assetSwap.status:{active:false,swapped:0,pending:0,failed:0};
+  }
+  function normalizedPackManifest(input){
+   if(!input||typeof input!=='object')return null;
+   if(input.assets&&typeof input.assets==='object'){
+    try{return buildTaipeiAssetManifest(input);}catch(_){return null;}
+   }
+   return input;
+  }
+  if(typeof window!=='undefined'||assetPack.manifest||assetPack.fetchImpl||assetPack.loader){
+   Promise.resolve()
+    .then(()=>assetPack.manifest?normalizedPackManifest(assetPack.manifest):loadTaipeiAssetManifest({fetchImpl:assetPack.fetchImpl}))
+    .then((manifest)=>{
+     if(!manifest)return null;
+     const loader=assetPack.loader||createGlbLoaderFromThree(THREE);
+     if(!loader)return null;
+     assetSwap=createTaipeiAssetSwap({THREE,manifest,loader,qualityTier:assetPack.qualityTier||'STANDARD',mounts:[
+      {id:'VEH_Player_Red',onModel:(model)=>{car.mountAssetModel(model);}},
+      ...assetAnchors.map((anchor)=>({
+       id:anchor.id,anchor:anchor.groups[0],
+       onModel:(model)=>{
+        for(let i=0;i<anchor.groups.length;i++){
+         const child=i?model.clone():model;
+         if(child.parent&&typeof child.parent.remove==='function')child.parent.remove(child);
+         anchor.groups[i].add(child);anchor.groups[i].visible=true;
+        }
+       },
+       onRestore:()=>{for(const group of anchor.groups)group.visible=false;}
+      }))
+     ]});
+     return assetSwap.ready;
+    })
+    .catch(()=>{assetSwap=null;});
+  }
+  const pose=createVehiclePose();
  const driving=createDrivingVisualSnapshot();
  const driftRig=createDriftVisualRig();
  const chaseRig=createChaseRig();
@@ -1313,7 +1427,9 @@ function createFull3DScene(THREE,canvas) {
    wayfinding.update(frame,points);
   });
   updateTraffic(frame,points);
-  if(frame.carColor!==lastCarColor){
+  placeAssetAnchors(points,frame.corridors);
+   updateAssetSwap();
+   if(frame.carColor!==lastCarColor){
    const value=typeof frame.carColor==='string'?new THREE.Color(frame.carColor).getHex():0x202838;
    const previous=car;car=with3DOnlyRandom(()=>createVehicle3D(THREE,{color:value,quality}));
    scene.add(car.root);previous.dispose();lastCarColor=frame.carColor;
@@ -1362,7 +1478,7 @@ function createFull3DScene(THREE,canvas) {
   wayfinding.dispose();landmarks.dispose();environment.dispose();effects.dispose();car.dispose();for(const t of textures)t.dispose();for(const g of geometries)g.dispose();for(const m of materials)m.dispose();
   renderer.dispose();
  }
- return {render,dispose,prepareTrafficVisibility,get ready(){return ready&&!lost&&active},get contextLost(){return lost}};
+ return {render,dispose,prepareTrafficVisibility,assetStatus:updateAssetSwap,get ready(){return ready&&!lost&&active},get contextLost(){return lost}};
 }
 module.exports={createFull3DScene,previewPoints,sampleRoadPoint,roadVehiclePose,createChaseRig,updateChaseRig,streetOffset,TAIPEI_SIGNS};
 
