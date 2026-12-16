@@ -9,9 +9,11 @@
 const ASSET_NAME_RULES = ['BLD_','RD_','GRD_','SLT_','SGN_','VEH_Player_','VEH_NPC_','LMK_','VEG_'];
 const QUALITY_TIERS = ['LOW','STANDARD','ULTRA'];
 const QUALITY_TIER_BUDGETS = Object.freeze({
-  LOW: Object.freeze({maxVertexCount:500,maxMeshCount:4}),
-  STANDARD: Object.freeze({maxVertexCount:2000,maxMeshCount:8}),
-  ULTRA: Object.freeze({maxVertexCount:8000,maxMeshCount:16})
+  // V59 asset pack ceilings are based on shipped GLB accessor/primitive counts:
+  // the largest model has 4,896 vertices across 40 primitives.
+  LOW: Object.freeze({maxVertexCount:1500,maxMeshCount:24}),
+  STANDARD: Object.freeze({maxVertexCount:6000,maxMeshCount:48}),
+  ULTRA: Object.freeze({maxVertexCount:12000,maxMeshCount:64})
 });
 
 function isValidAssetId(id){
