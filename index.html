@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./assets/vendor/three-r149-esm-shim.js"
+  }
+}
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>台北極速傳說｜Taipei Sunset Drive V56.0</title>
@@ -747,26 +754,41 @@ function v56Load3DScene(){
  v56StatusElement=status;
  v56Status('正在載入完整 3D 台北街道…');
  const assets=['assets/vendor/three-r149.min.js','assets/hybrid-renderer.js'];
+ function startScene(){
+  try {
+   if(!window.THREE||!window.TaipeiHybrid?.createFull3DScene)throw new Error('3D 模組不完整');
+   if(typeof window.THREE.GLTFLoader!=='function')throw new Error('GLTFLoader 未註冊，無法載入 V59 GLB 模型');
+   const layer=document.createElement('canvas');
+   layer.id='v56-full-3d-canvas';
+   layer.setAttribute('aria-label','台北極速傳說 V59 完整 3D 賽道');
+   layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:2;display:block;pointer-events:none;visibility:hidden;';
+   canvas.parentNode.appendChild(layer);
+   // Three.js allocates random UUIDs: shield the gameplay RNG at boot.
+   const originalRandom=Math.random;let visualSeed=0x146a92cd;
+   Math.random=()=>{visualSeed^=visualSeed<<13;visualSeed^=visualSeed>>>17;visualSeed^=visualSeed<<5;return (visualSeed>>>0)/4294967296;};
+   try{v56Scene=window.TaipeiHybrid.createFull3DScene(window.THREE,layer);}
+   finally{Math.random=originalRandom;}
+   v56Status('');
+  } catch(error) {
+   v56Error=error?.message||String(error);
+   v56Status('3D 啟動失敗：'+v56Error);
+   console.error('V59 WebGL startup failed',error);
+  }
+ }
  function load(index){
   if(index>=assets.length){
-   try {
-    if(!window.THREE||!window.TaipeiHybrid?.createFull3DScene)throw new Error('3D 模組不完整');
-    const layer=document.createElement('canvas');
-    layer.id='v56-full-3d-canvas';
-    layer.setAttribute('aria-label','台北極速傳說 V56.0 完整 3D 賽道');
-    layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:2;display:block;pointer-events:none;visibility:hidden;';
-    canvas.parentNode.appendChild(layer);
-    // Three.js allocates random UUIDs: shield the gameplay RNG at boot.
-    const originalRandom=Math.random;let visualSeed=0x146a92cd;
-    Math.random=()=>{visualSeed^=visualSeed<<13;visualSeed^=visualSeed>>>17;visualSeed^=visualSeed<<5;return (visualSeed>>>0)/4294967296;};
-    try{v56Scene=window.TaipeiHybrid.createFull3DScene(window.THREE,layer);}
-    finally{Math.random=originalRandom;}
-    v56Status('');
-   } catch(error) {
-    v56Error=error?.message||String(error);
-    v56Status('3D 啟動失敗，請確認瀏覽器已啟用 WebGL：'+v56Error);
-    console.error('V56 WebGL startup failed',error);
-   }
+   import('./assets/vendor/three-r149/jsm/loaders/GLTFLoader.js')
+    .then(({GLTFLoader})=>{
+     if(typeof GLTFLoader!=='function')throw new Error('GLTFLoader 模組沒有匯出 GLTFLoader');
+     if(!window.THREE)throw new Error('Three.js 核心尚未載入');
+     window.THREE.GLTFLoader=GLTFLoader;
+     startScene();
+    })
+    .catch(error=>{
+     v56Error=error?.message||String(error);
+     v56Status('GLB 模型載入器啟動失敗：'+v56Error);
+     console.error('V59 GLTFLoader startup failed',error);
+    });
    return;
   }
   const script=document.createElement('script');
@@ -777,7 +799,15 @@ function v56Load3DScene(){
  }
  load(0);
 }
-window.v56ThreeStatus=()=>({engine:'full-webgl-3d',loaded:!!v56Scene,ready:!!v56Scene?.ready,error:v56Error,contextLost:!!v56Scene?.contextLost});
+window.v56ThreeStatus=()=>({
+ engine:'full-webgl-3d',
+ loaded:!!v56Scene,
+ ready:!!v56Scene?.ready,
+ error:v56Error,
+ contextLost:!!v56Scene?.contextLost,
+ gltfLoader:typeof window.THREE?.GLTFLoader==='function',
+ assetSwap:v56Scene?.assetStatus?.()||null
+});
 const displayCtx=canvas.getContext('2d');
 const arcadeBuffer=document.createElement('canvas');arcadeBuffer.width=960;arcadeBuffer.height=540;
 let ctx=arcadeBuffer.getContext('2d');ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
