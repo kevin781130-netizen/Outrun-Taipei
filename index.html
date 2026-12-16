@@ -761,7 +761,7 @@ function v56Load3DScene(){
    const layer=document.createElement('canvas');
    layer.id='v56-full-3d-canvas';
    layer.setAttribute('aria-label','台北極速傳說 V59 完整 3D 賽道');
-   layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:2;display:block;pointer-events:none;visibility:hidden;';
+   layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:3;display:block;pointer-events:none;visibility:visible;';
    canvas.parentNode.appendChild(layer);
    // Three.js allocates random UUIDs: shield the gameplay RNG at boot.
    const originalRandom=Math.random;let visualSeed=0x146a92cd;
