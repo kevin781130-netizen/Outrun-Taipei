@@ -129,6 +129,10 @@ function createFull3DScene(THREE,canvas,options={}) {
  let lastW=0,lastH=0,lastDpr=0;
   // V60 Golden Frame: HDR sky via RGBELoader+PMREMGenerator + Bloom
   let bloomComposer=null,bloomPass=null;
+  const v60Addons=[];
+  if(!(THREE.RGBELoader&&THREE.PMREMGenerator))v60Addons.push('RGBELoader+PMREMGenerator');
+  if(!(THREE.EffectComposer&&THREE.RenderPass&&THREE.ShaderPass&&THREE.UnrealBloomPass))v60Addons.push('EffectComposer+RenderPass+ShaderPass+UnrealBloomPass');
+  if(v60Addons.length&&typeof document!=='undefined')throw new Error('V60 Golden Frame: three.js addons missing: '+v60Addons.join(', ')+'. Check the jsm script tags in index.html.');
   if(THREE.RGBELoader&&THREE.PMREMGenerator){
     new THREE.RGBELoader().load('./public/assets/v60/shanghai_bund.hdr',(hdrTex)=>{hdrTex.mapping=THREE.EquirectangularReflectionMapping;const pmrem=new THREE.PMREMGenerator(renderer);const env=pmrem.fromEquirectangular(hdrTex).texture;scene.environment=env;hdrTex.dispose();pmrem.dispose();materials.forEach(m=>{if((m.isMeshPhysicalMaterial||m.isMeshStandardMaterial)&&!m.envMap){m.envMap=env;m.needsUpdate=true;}});});
   }
@@ -236,7 +240,8 @@ function createFull3DScene(THREE,canvas,options={}) {
    for(const anchor of assetAnchors){
     for(let i=0;i<anchor.groups.length;i++){
      const p=anchor.placements[i];
-     const at=sampleRoadPoint(pts,p.index,streetOffset(corridors,p.side,p.width,p.margin));
+     const anchorLanes=Array.isArray(corridors)?corridors.slice(Math.max(0,p.index-3),p.index+4).flat():corridors;
+     const at=sampleRoadPoint(pts,p.index,streetOffset(anchorLanes,p.side,p.width,p.margin));
      anchor.groups[i].position.set(at.x,at.y,at.z);
      anchor.groups[i].rotation.y=-at.heading;
     }
@@ -525,7 +530,7 @@ function createFull3DScene(THREE,canvas,options={}) {
   ground.position.y=Math.min(-.22,...points.map((p,i)=>p.y-.3-(frame.deckHeights?.[i]||0)/260));
   trafficVisibility(frame,points,width,height);
   effects.update(frame,Math.max(0,dt),quality,camera,car);
-  try{if(bloomComposer)bloomComposer.render();else renderer.render(scene,camera);}catch(_){renderer.render(scene,camera);}
+  if(bloomComposer){try{bloomComposer.render();}catch(err){console.error('V60 bloom render failed; falling back to direct render',err);renderer.render(scene,camera);}}else renderer.render(scene,camera);
   canvas.style.visibility='visible';ready=true;return true;
  }
  function dispose(){

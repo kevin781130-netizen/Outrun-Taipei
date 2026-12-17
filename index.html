@@ -776,18 +776,35 @@ function v56Load3DScene(){
   }
  }
  function load(index){
-  if(index>=assets.length){
-   import('./assets/vendor/three-r149/jsm/loaders/GLTFLoader.js')
-    .then(({GLTFLoader})=>{
-     if(typeof GLTFLoader!=='function')throw new Error('GLTFLoader 模組沒有匯出 GLTFLoader');
-     if(!window.THREE)throw new Error('Three.js 核心尚未載入');
-     window.THREE.GLTFLoader=GLTFLoader;
+   if(index>=assets.length){
+   Promise.all([
+    import('./assets/vendor/three-r149/jsm/loaders/GLTFLoader.js'),
+    import('./assets/vendor/three-r149/jsm/loaders/RGBELoader.js'),
+    import('./assets/vendor/three-r149/jsm/postprocessing/EffectComposer.js'),
+    import('./assets/vendor/three-r149/jsm/postprocessing/RenderPass.js'),
+    import('./assets/vendor/three-r149/jsm/postprocessing/ShaderPass.js'),
+    import('./assets/vendor/three-r149/jsm/postprocessing/UnrealBloomPass.js')
+   ])
+    .then(([gltf,rgbe,composer,renderPass,shaderPass,bloom])=>{
+     if(typeof gltf.GLTFLoader!=='function')throw new Error('GLTFLoader export missing');
+     if(typeof rgbe.RGBELoader!=='function')throw new Error('RGBELoader export missing');
+     if(typeof composer.EffectComposer!=='function')throw new Error('EffectComposer export missing');
+     if(typeof renderPass.RenderPass!=='function')throw new Error('RenderPass export missing');
+     if(typeof shaderPass.ShaderPass!=='function')throw new Error('ShaderPass export missing');
+     if(typeof bloom.UnrealBloomPass!=='function')throw new Error('UnrealBloomPass export missing');
+     if(!window.THREE)throw new Error('Three.js core not loaded');
+     window.THREE.GLTFLoader=gltf.GLTFLoader;
+     window.THREE.RGBELoader=rgbe.RGBELoader;
+     window.THREE.EffectComposer=composer.EffectComposer;
+     window.THREE.RenderPass=renderPass.RenderPass;
+     window.THREE.ShaderPass=shaderPass.ShaderPass;
+     window.THREE.UnrealBloomPass=bloom.UnrealBloomPass;
      startScene();
     })
     .catch(error=>{
      v56Error=error?.message||String(error);
-     v56Status('GLB 模型載入器啟動失敗：'+v56Error);
-     console.error('V59 GLTFLoader startup failed',error);
+     v56Status('3D loader startup failed: '+v56Error);
+     console.error('V59 3D loader startup failed',error);
     });
    return;
   }

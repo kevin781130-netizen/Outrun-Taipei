@@ -11,7 +11,7 @@ function createRaceEnvironment(T,scene,sample,offset,doc){
    const uvAttr=new T.BufferAttribute(new Float32Array(quads*12),2);uvAttr.setUsage(T.DynamicDrawUsage);g.setAttribute('uv',uvAttr);
    const normals=new Float32Array(a.array.length);for(let i=1;i<normals.length;i+=3)normals[i]=1;g.setAttribute('normal',new T.BufferAttribute(normals,3));
    g.setDrawRange(0,0);
-   const material=new T.MeshStandardMaterial({color,roughness:.95,side:T.DoubleSide});
+   const material=mat(new T.MeshStandardMaterial({color,roughness:.95,side:T.DoubleSide}));
    const mesh=add(new T.Mesh(g,material));mesh.frustumCulled=false;return {mesh,a,used:0,uvAttr,material};
  }
  const land=ribbon(0x526c51),water=ribbon(0x337f99),walk=ribbon(0x9b9181),deck=ribbon(0x64727e,504);
@@ -23,8 +23,8 @@ function createRaceEnvironment(T,scene,sample,offset,doc){
   asfNor=texLoader.load('./public/assets/v60/asphalt/aerial_asphalt_01_nor_gl_2k.png');asfNor.wrapS=asfNor.wrapT=T.RepeatWrapping;
   asfRou=texLoader.load('./public/assets/v60/asphalt/aerial_asphalt_01_rough_2k.png');asfRou.wrapS=asfRou.wrapT=T.RepeatWrapping;
   land.mesh.material.map=asfMap;land.mesh.material.normalMap=asfNor;land.mesh.material.roughnessMap=asfRou;land.mesh.material.needsUpdate=true;}catch(_){}
- textures.push(asfMap,asfNor,asfRou);
- function quad(r,a,b,c,d){if(r.used+18>r.a.array.length)return;r.a.array.set([a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z,a.x,a.y,a.z,c.x,c.y,c.z,d.x,d.y,d.z],r.used);r.used+=18;}
+ textures.push(...[asfMap,asfNor,asfRou].filter(Boolean));
+ function quad(r,a,b,c,d){if(r.used+18>r.a.array.length)return;r.a.array.set([a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z,a.x,a.y,a.z,c.x,c.y,c.z,d.x,d.y,d.z],r.used);const uv=r.uvAttr.array,k=(r.used/3)*2;for(const [i,p] of [a,b,c,a,c,d].entries()){uv[k+i*2]=p.x/8;uv[k+i*2+1]=p.z/8;}r.used+=18;}
  const cube=geo(new T.BoxGeometry(1,1,1)),hill=geo(new T.SphereGeometry(1,10,6));
  function pool(g,color,size){const m=add(new T.InstancedMesh(g,mat(new T.MeshStandardMaterial({color,roughness:.9})),size));m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.count=0;return m;}
  const rails=pool(cube,0xc3c7be,600),supports=pool(cube,0x77828a,100),hills=pool(hill,0x49705b,40);
@@ -70,6 +70,14 @@ function createRaceEnvironment(T,scene,sample,offset,doc){
      if(Math.abs(frame.curves?.[i]||0)>1.35&&absolute%10===0&&Math.sign(frame.curves[i])===-side){
       const p=sample(points,i,offset(lanes,side,1.2,1.2));p.y+=1.9;
       put(arrows,p,1.3,1.3,1,points[i].heading,frame.curves[i]<0?Math.PI:0);
+     }
+    }
+    if(highway){
+     for(let j=0;j<lanes.length;j++){
+      const la=lanes[j],lb=next[Math.min(j,next.length-1)];
+      for(const side of [-1,1]){const x=(la.center+side*la.half)*8,y=(lb.center+side*lb.half)*8;
+       const p=sample(points,i,x),q=sample(points,i+1,y);quad(deck,p,q,{...q,y:q.y-1},{...p,y:p.y-1});}
+      if(absolute%12===0&&height>1){const p=sample(points,i,la.center*8);p.y-=height/2;put(supports,p,.9,height,1.4,points[i].heading);}
      }
     }
    }
