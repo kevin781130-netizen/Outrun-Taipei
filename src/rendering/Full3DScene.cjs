@@ -129,10 +129,15 @@ function createFull3DScene(THREE,canvas,options={}) {
  let lastW=0,lastH=0,lastDpr=0;
   // V60 Golden Frame: HDR sky via RGBELoader+PMREMGenerator + Bloom
   let bloomComposer=null,bloomPass=null;
-  try{
-    if(THREE.RGBELoader&&THREE.PMREMGenerator){
-      new THREE.RGBELoader().load('./public/assets/v60/shanghai_bund.hdr',(hdrTex)=>{hdrTex.mapping=THREE.EquirectangularReflectionMapping;const pmrem=new THREE.PMREMGenerator(renderer);const env=pmrem.fromEquirectangular(hdrTex).texture;scene.environment=env;hdrTex.dispose();pmrem.dispose();materials.forEach(m=>{if((m.isMeshPhysicalMaterial||m.isMeshStandardMaterial)&&!m.envMap){m.envMap=env;m.needsUpdate=true;}});}); }}catch(_){}
-  try{ if(THREE.EffectComposer&&THREE.UnrealBloomPass){bloomComposer=new THREE.EffectComposer(renderer);bloomComposer.addPass(new THREE.RenderPass(scene,camera));bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(canvas.width||960,canvas.height||540),0.45,0.78,0.85);bloomComposer.addPass(bloomPass);}}catch(_){}
+  if(THREE.RGBELoader&&THREE.PMREMGenerator){
+    new THREE.RGBELoader().load('./public/assets/v60/shanghai_bund.hdr',(hdrTex)=>{hdrTex.mapping=THREE.EquirectangularReflectionMapping;const pmrem=new THREE.PMREMGenerator(renderer);const env=pmrem.fromEquirectangular(hdrTex).texture;scene.environment=env;hdrTex.dispose();pmrem.dispose();materials.forEach(m=>{if((m.isMeshPhysicalMaterial||m.isMeshStandardMaterial)&&!m.envMap){m.envMap=env;m.needsUpdate=true;}});});
+  }
+  if(THREE.EffectComposer&&THREE.UnrealBloomPass){
+    bloomComposer=new THREE.EffectComposer(renderer);
+    bloomComposer.addPass(new THREE.RenderPass(scene,camera));
+    bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(canvas.width||960,canvas.height||540),0.45,0.78,0.85);
+    bloomComposer.addPass(bloomPass);
+  }
  const asphaltTexture=createAsphaltTexture(THREE);textures.push(asphaltTexture);
  const roadMaterials=[
   material(new THREE.MeshStandardMaterial({color:0xffffff,map:asphaltTexture,roughness:.98,metalness:0,side:THREE.DoubleSide})),
