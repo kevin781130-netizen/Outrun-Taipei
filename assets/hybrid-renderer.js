@@ -1160,7 +1160,7 @@ module.exports={ROUTE_MODELS,createLandmarkGeometry,createTaipeiLandmarks};
 
   },
   "./RaceEnvironment.cjs": function(require, module) {
-'use strict';
+﻿'use strict';
 const {inLandmarkVista}=require('./ScenicVisibility.cjs');
 // Surface-aware scenery and race readability. All coordinates use the road
 // tangent; every roadside object clears the full authored fork envelope.
@@ -1173,16 +1173,15 @@ function createRaceEnvironment(T,scene,sample,offset,doc){
   const material=mat(new T.MeshStandardMaterial({color,roughness:.95,side:T.DoubleSide}));
   const mesh=add(new T.Mesh(g,material));mesh.frustumCulled=false;return {mesh,a,used:0};
  }
-  // Surface textures (asphalt PBR maps) loaded inside try for graceful degradation
+ const land=ribbon(0x526c51),water=ribbon(0x337f99),walk=ribbon(0x9b9181),deck=ribbon(0x64727e,504);
+ deck.mesh.name='Race_ExpresswayDeck';
+// Surface textures (asphalt PBR maps) loaded inside try for graceful degradation
 // when document/THREE is not available (Node.js environment).
 let asfMap=null,asfNor=null,asfRou=null;try{const texLoader=new T.TextureLoader();
-  asfMap=texLoader.load('./public/assets/v60/asphalt/aerial_asphalt_01_diff_2k.png');asfMap.wrapS=asfMap.wrapT=T.RepeatWrapping;
-  asfNor=texLoader.load('./public/assets/v60/asphalt/aerial_asphalt_01_nor_gl_2k.png');asfNor.wrapS=asfNor.wrapT=T.RepeatWrapping;
-  asfRou=texLoader.load('./public/assets/v60/asphalt/aerial_asphalt_01_rough_2k.png');asfRou.wrapS=asfRou.wrapT=T.RepeatWrapping;
-  const land=ribbon(0x526c51),water=ribbon(0x337f99),walk=ribbon(0x9b9181),deck=ribbon(0x64727e,504);
-  land.mesh.material.map=asfMap;land.mesh.material.normalMap=asfNor;land.mesh.material.roughnessMap=asfRou;land.mesh.material.needsUpdate=true;}catch(_){}
-
- deck.mesh.name='Race_ExpresswayDeck';
+ asfMap=texLoader.load('./public/assets/v60/asphalt/aerial_asphalt_01_diff_2k.png');asfMap.wrapS=asfMap.wrapT=T.RepeatWrapping;
+ asfNor=texLoader.load('./public/assets/v60/asphalt/aerial_asphalt_01_nor_gl_2k.png');asfNor.wrapS=asfNor.wrapT=T.RepeatWrapping;
+ asfRou=texLoader.load('./public/assets/v60/asphalt/aerial_asphalt_01_rough_2k.png');asfRou.wrapS=asfRou.wrapT=T.RepeatWrapping;
+ land.mesh.material.map=asfMap;land.mesh.material.normalMap=asfNor;land.mesh.material.roughnessMap=asfRou;land.mesh.material.needsUpdate=true;}catch(_){}
  function quad(r,a,b,c,d){if(r.used+18>r.a.array.length)return;r.a.array.set([a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z,a.x,a.y,a.z,c.x,c.y,c.z,d.x,d.y,d.z],r.used);r.used+=18;}
  const cube=geo(new T.BoxGeometry(1,1,1)),hill=geo(new T.SphereGeometry(1,10,6));
  function pool(g,color,size){const m=add(new T.InstancedMesh(g,mat(new T.MeshStandardMaterial({color,roughness:.9})),size));m.frustumCulled=false;m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.count=0;return m;}
