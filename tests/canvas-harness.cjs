@@ -22,7 +22,7 @@ function load(file,{navigator={}}={}){
  const context={window:win,document:doc,navigator,console,performance:{now:()=>1000},localStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)},requestAnimationFrame:()=>0,setInterval:()=>0,clearInterval:()=>{},setTimeout:()=>0,clearTimeout:()=>{},Math,Date};
  win.innerWidth=1280;win.innerHeight=800;win.devicePixelRatio=1;
  vm.createContext(context);
- let scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');
+ let scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].filter(m=>!/<script[^>]*type\s*=\s*["'](?!text\/javascript|module|application\/javascript)[^"']*["']/.test(m[0])).map(m=>m[1]).join('\n');
  scripts=scripts.replace('resetGame(); updateHUD(); drawRouteMap(); render(0);','window.__audit=code=>eval(code);resetGame(); updateHUD(); drawRouteMap(); render(0);');
  vm.runInContext(scripts,context,{filename:file});
  return {run:code=>win.__audit(code),canvas:doc.getElementById('gameCanvas'),elements,window:win,document:doc};

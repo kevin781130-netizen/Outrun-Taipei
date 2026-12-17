@@ -1,7 +1,7 @@
 // Static guard: player-visible rule numbers and version text must not drift away from the game constants.
 const fs=require('node:fs'),path=require('node:path');
 const html=fs.readFileSync(process.env.UI_INDEX||path.join(__dirname,'../index.html'),'utf8');
-const body=html.slice(0,html.indexOf('<script'));
+const body=html.slice(0,html.indexOf('<script>'));
 const failures=[];
 // 1. No stale hard-coded rule numbers in markup.
 for(const rx of [/285\s*\/\s*325/,/極速\s*285/,/氮氣極速\s*325/,/280\s*\/\s*300/,/4\.00\s*(s|秒)/,/極速\s*280/,/氮氣極速\s*300/,/CAP[^<]{0,10}280/])if(rx.test(body))failures.push(`stale hard-coded rule number in markup: ${rx}`);

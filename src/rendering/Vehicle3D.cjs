@@ -29,20 +29,21 @@ function createVehicle3D(THREE, options = {}) {
 
   const paint = material(new THREE.MeshPhysicalMaterial({
     color: options.color ?? 0xe52448,
-    metalness: 0.6,
+    metalness: 0.65,
     roughness: 0.25,
-    clearcoat: 1,
-    clearcoatRoughness: 0.14
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.12,
+    envMapIntensity: 1.4
   }));
   const blackTrim = material(new THREE.MeshStandardMaterial({color: 0x151c29, metalness: 0.12, roughness: 0.76}));
   const glazing = material(new THREE.MeshPhysicalMaterial({color: 0x1e566e, metalness: 0.25, roughness: 0.13, clearcoat: 0.8}));
   const tyre = material(new THREE.MeshStandardMaterial({color: 0x101318, metalness: 0, roughness: 0.96}));
   const alloy = material(new THREE.MeshStandardMaterial({color: 0xa4b6c4, metalness: 0.85, roughness: 0.24}));
   const light = material(new THREE.MeshStandardMaterial({
-    color: 0xe9f7ff, emissive: 0x8ae8ff, emissiveIntensity: 1.2, metalness: 0.1, roughness: 0.23
+    color: 0xe9f7ff, emissive: 0x8ae8ff, emissiveIntensity: 2.0, metalness: 0.1, roughness: 0.23
   }));
   const tail = material(new THREE.MeshStandardMaterial({
-    color: 0xf01c39, emissive: 0xd91030, emissiveIntensity: 0.45, roughness: 0.35
+    color: 0xf01c39, emissive: 0xd91030, emissiveIntensity: 2.2, roughness: 0.35
   }));
   const glow = material(new THREE.MeshBasicMaterial({color: 0x53ddff, transparent: true, opacity: 0.82, depthWrite: false}));
   const shadowMaterial = material(new THREE.MeshBasicMaterial({

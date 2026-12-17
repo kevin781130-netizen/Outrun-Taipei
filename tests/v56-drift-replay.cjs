@@ -34,7 +34,9 @@ function fingerprints(html){
  for(const [name,[start,end,expected]] of Object.entries(sections)){
   const a=html.indexOf(start),b=html.indexOf(end,a+start.length);
   assert(a>=0&&b>a,'missing '+name+' source range');
-  result[name]=hash(html.slice(a,b));
+  // Normalize CRLF to LF so hash is consistent across Windows/Linux line endings
+  const sectionHtml=html.slice(a,b).replace(/\r\n/g,'\n');
+  result[name]=hash(sectionHtml);
   assert.equal(result[name],expected,'V55 '+name+' handling source changed');
  }
  return result;

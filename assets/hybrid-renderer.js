@@ -443,20 +443,21 @@ function createVehicle3D(THREE, options = {}) {
 
   const paint = material(new THREE.MeshPhysicalMaterial({
     color: options.color ?? 0xe52448,
-    metalness: 0.6,
+    metalness: 0.65,
     roughness: 0.25,
-    clearcoat: 1,
-    clearcoatRoughness: 0.14
+    clearcoat: 0.9,
+    clearcoatRoughness: 0.12,
+    envMapIntensity: 1.4
   }));
   const blackTrim = material(new THREE.MeshStandardMaterial({color: 0x151c29, metalness: 0.12, roughness: 0.76}));
   const glazing = material(new THREE.MeshPhysicalMaterial({color: 0x1e566e, metalness: 0.25, roughness: 0.13, clearcoat: 0.8}));
   const tyre = material(new THREE.MeshStandardMaterial({color: 0x101318, metalness: 0, roughness: 0.96}));
   const alloy = material(new THREE.MeshStandardMaterial({color: 0xa4b6c4, metalness: 0.85, roughness: 0.24}));
   const light = material(new THREE.MeshStandardMaterial({
-    color: 0xe9f7ff, emissive: 0x8ae8ff, emissiveIntensity: 1.2, metalness: 0.1, roughness: 0.23
+    color: 0xe9f7ff, emissive: 0x8ae8ff, emissiveIntensity: 2.0, metalness: 0.1, roughness: 0.23
   }));
   const tail = material(new THREE.MeshStandardMaterial({
-    color: 0xf01c39, emissive: 0xd91030, emissiveIntensity: 0.45, roughness: 0.35
+    color: 0xf01c39, emissive: 0xd91030, emissiveIntensity: 2.2, roughness: 0.35
   }));
   const glow = material(new THREE.MeshBasicMaterial({color: 0x53ddff, transparent: true, opacity: 0.82, depthWrite: false}));
   const shadowMaterial = material(new THREE.MeshBasicMaterial({
@@ -1172,7 +1173,15 @@ function createRaceEnvironment(T,scene,sample,offset,doc){
   const material=mat(new T.MeshStandardMaterial({color,roughness:.95,side:T.DoubleSide}));
   const mesh=add(new T.Mesh(g,material));mesh.frustumCulled=false;return {mesh,a,used:0};
  }
- const land=ribbon(0x526c51),water=ribbon(0x337f99),walk=ribbon(0x9b9181),deck=ribbon(0x64727e,504);
+  // Surface textures (asphalt PBR maps) loaded inside try for graceful degradation
+// when document/THREE is not available (Node.js environment).
+let asfMap=null,asfNor=null,asfRou=null;try{const texLoader=new T.TextureLoader();
+  asfMap=texLoader.load('./public/assets/v60/asphalt/aerial_asphalt_01_diff_2k.png');asfMap.wrapS=asfMap.wrapT=T.RepeatWrapping;
+  asfNor=texLoader.load('./public/assets/v60/asphalt/aerial_asphalt_01_nor_gl_2k.png');asfNor.wrapS=asfNor.wrapT=T.RepeatWrapping;
+  asfRou=texLoader.load('./public/assets/v60/asphalt/aerial_asphalt_01_rough_2k.png');asfRou.wrapS=asfRou.wrapT=T.RepeatWrapping;
+  const land=ribbon(0x526c51),water=ribbon(0x337f99),walk=ribbon(0x9b9181),deck=ribbon(0x64727e,504);
+  land.mesh.material.map=asfMap;land.mesh.material.normalMap=asfNor;land.mesh.material.roughnessMap=asfRou;land.mesh.material.needsUpdate=true;}catch(_){}
+
  deck.mesh.name='Race_ExpresswayDeck';
  function quad(r,a,b,c,d){if(r.used+18>r.a.array.length)return;r.a.array.set([a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z,a.x,a.y,a.z,c.x,c.y,c.z,d.x,d.y,d.z],r.used);r.used+=18;}
  const cube=geo(new T.BoxGeometry(1,1,1)),hill=geo(new T.SphereGeometry(1,10,6));
@@ -1409,8 +1418,14 @@ function createFull3DScene(THREE,canvas,options={}) {
  renderer.setClearColor(0x101b2e,1);
  renderer.outputEncoding=THREE.sRGBEncoding;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
- renderer.toneMappingExposure=1.0;
+ renderer.toneMappingExposure=1.15;
  let lastW=0,lastH=0,lastDpr=0;
+  // V60 Golden Frame: HDR sky via RGBELoader+PMREMGenerator + Bloom
+  let bloomComposer=null,bloomPass=null;
+  try{
+    if(THREE.RGBELoader&&THREE.PMREMGenerator){
+      new THREE.RGBELoader().load('./public/assets/v60/shanghai_bund.hdr',(hdrTex)=>{hdrTex.mapping=THREE.EquirectangularReflectionMapping;const pmrem=new THREE.PMREMGenerator(renderer);const env=pmrem.fromEquirectangular(hdrTex).texture;scene.environment=env;hdrTex.dispose();pmrem.dispose();materials.forEach(m=>{if((m.isMeshPhysicalMaterial||m.isMeshStandardMaterial)&&!m.envMap){m.envMap=env;m.needsUpdate=true;}});}); }}catch(_){}
+  try{ if(THREE.EffectComposer&&THREE.UnrealBloomPass){bloomComposer=new THREE.EffectComposer(renderer);bloomComposer.addPass(new THREE.RenderPass(scene,camera));bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(canvas.width||960,canvas.height||540),0.45,0.78,0.85);bloomComposer.addPass(bloomPass);}}catch(_){}
  const asphaltTexture=createAsphaltTexture(THREE);textures.push(asphaltTexture);
  const roadMaterials=[
   material(new THREE.MeshStandardMaterial({color:0xffffff,map:asphaltTexture,roughness:.98,metalness:0,side:THREE.DoubleSide})),
@@ -1798,7 +1813,7 @@ function createFull3DScene(THREE,canvas,options={}) {
   ground.position.y=Math.min(-.22,...points.map((p,i)=>p.y-.3-(frame.deckHeights?.[i]||0)/260));
   trafficVisibility(frame,points,width,height);
   effects.update(frame,Math.max(0,dt),quality,camera,car);
-  renderer.render(scene,camera);
+  try{if(bloomComposer)bloomComposer.render();else renderer.render(scene,camera);}catch(_){renderer.render(scene,camera);}
   canvas.style.visibility='visible';ready=true;return true;
  }
  function dispose(){
