@@ -58,6 +58,10 @@ jobs:
           cp assets/vendor/three-r149.min.js "public-site/$GAME_PATH/assets/vendor/three-r149.min.js"
           cp assets/vendor/THREE_LICENSE.txt "public-site/$GAME_PATH/assets/vendor/THREE_LICENSE.txt"
           touch public-site/.nojekyll
+          mkdir -p "public-site/$GAME_PATH/assets/models"
+          cp assets/vendor/three-r149-esm-shim.js "public-site/$GAME_PATH/assets/vendor/"
+          cp -r assets/vendor/three-r149 "public-site/$GAME_PATH/assets/vendor/"
+          cp -r assets/models/taipei-v1 "public-site/$GAME_PATH/assets/models/"
 
       - name: Commit and push public build
         if: steps.secret.outputs.configured == 'true'

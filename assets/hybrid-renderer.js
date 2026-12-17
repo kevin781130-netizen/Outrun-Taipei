@@ -571,7 +571,7 @@ function createVehicle3D(THREE, options = {}) {
   // only hidden once a validated high-quality model has been mounted. The
   // contact shadow stays visible either way because the GLB ships without one.
   let assetModel = null;
-  const whiteChildren = () => root.children.filter((child) => child.name !== 'contact-shadow');
+  const whiteChildren = () => root.children.filter((child) => child.name !== 'contact-shadow' && child !== assetModel);
   function setWhiteVisible(visible) {
     for (const child of whiteChildren()) child.visible = visible;
   }
