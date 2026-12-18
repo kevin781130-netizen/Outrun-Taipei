@@ -1420,7 +1420,7 @@ function createFull3DScene(THREE,canvas,options={}) {
  renderer.setClearColor(0x101b2e,1);
  renderer.outputEncoding=THREE.sRGBEncoding;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;
- renderer.toneMappingExposure=1.15;
+ renderer.toneMappingExposure=1.0;
  let lastW=0,lastH=0,lastDpr=0;
   // V60 Golden Frame: HDR sky via RGBELoader+PMREMGenerator + Bloom
   let bloomComposer=null,bloomPass=null;
@@ -1434,7 +1434,7 @@ function createFull3DScene(THREE,canvas,options={}) {
   if(THREE.EffectComposer&&THREE.UnrealBloomPass){
     bloomComposer=new THREE.EffectComposer(renderer);
     bloomComposer.addPass(new THREE.RenderPass(scene,camera));
-    bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(canvas.width||960,canvas.height||540),0.45,0.78,0.85);
+    bloomPass=new THREE.UnrealBloomPass(new THREE.Vector2(canvas.width||960,canvas.height||540),0.35,0.7,0.85);
     bloomComposer.addPass(bloomPass);
   }
  const asphaltTexture=createAsphaltTexture(THREE);textures.push(asphaltTexture);
